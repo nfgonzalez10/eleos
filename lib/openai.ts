@@ -2,7 +2,7 @@ import "server-only";
 
 const MODEL = "gpt-4.1-mini";
 
-const ALLOWED_IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp"];
+const ALLOWED_IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "svg"];
 
 export type ImageInput = {
   id: string;
@@ -136,10 +136,11 @@ Good, three images of the same living room:
 - If an image is not provided visually, base the text only on the provided context (existing text, URL and site) and stay general; do not invent details.
 - Before answering, review all descriptions for repetition, keyword stuffing, inaccuracies, invented details, references to other images and unnecessary wording.`;
 
-// OpenAI vision does not accept SVG, so rasterize it to PNG first.
-async function svgToPngDataUrl(url: string): Promise<string | null> {
+// Download and normalize images ourselves: OpenAI can time out fetching remote URLs
+// and does not accept SVG. Returns null when the image can't be fetched or decoded.
+async function imageToDataUrl(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) return null;
     const { default: sharp } = await import("sharp");
     const png = await sharp(Buffer.from(await res.arrayBuffer()), { density: 144 })
@@ -180,7 +181,14 @@ export async function generateImageTexts(
         `Target keywords: ${keywords.length ? keywords.join(", ") : "(none)"}`,
     },
   ];
-  for (const img of images) {
+  const dataUrls = await Promise.all(
+    images.map((img) =>
+      ALLOWED_IMAGE_EXTENSIONS.includes((img.type ?? "").toLowerCase())
+        ? imageToDataUrl(img.imageUrl)
+        : Promise.resolve(null),
+    ),
+  );
+  images.forEach((img, i) => {
     content.push({
       type: "text",
       text: JSON.stringify({
@@ -191,14 +199,9 @@ export async function generateImageTexts(
         type: img.type,
       }),
     });
-    const type = (img.type ?? "").toLowerCase();
-    if (ALLOWED_IMAGE_EXTENSIONS.includes(type)) {
-      content.push({ type: "image_url", image_url: { url: img.imageUrl } });
-    } else if (type === "svg") {
-      const dataUrl = await svgToPngDataUrl(img.imageUrl);
-      if (dataUrl) content.push({ type: "image_url", image_url: { url: dataUrl } });
-    }
-  }
+    const dataUrl = dataUrls[i];
+    if (dataUrl) content.push({ type: "image_url", image_url: { url: dataUrl } });
+  });
 
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
