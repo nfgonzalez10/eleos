@@ -24,6 +24,7 @@ export async function saveSite(_prev: ActionState, formData: FormData): Promise<
 
   const idRaw = String(formData.get("id") ?? "");
   const cmsId = Number(formData.get("cms_id"));
+  const name = String(formData.get("name") ?? "").trim();
   const siteUrl = String(formData.get("site_url") ?? "").trim();
   const authUrl = String(formData.get("auth_url") ?? "").trim();
   const assetsUrl = String(formData.get("assets_url") ?? "").trim();
@@ -32,6 +33,7 @@ export async function saveSite(_prev: ActionState, formData: FormData): Promise<
 
   const fieldErrors: Record<string, string> = {};
   if (!Number.isInteger(cmsId) || cmsId <= 0) fieldErrors.cms_id = "Select a CMS.";
+  if (!name) fieldErrors.name = "Property name is required.";
   if (!isHttpUrl(siteUrl)) fieldErrors.site_url = "Enter a valid http(s) URL.";
   if (!isHttpUrl(authUrl)) fieldErrors.auth_url = "Enter a valid http(s) URL.";
   if (!isHttpUrl(assetsUrl)) fieldErrors.assets_url = "Enter a valid http(s) URL.";
@@ -48,6 +50,7 @@ export async function saveSite(_prev: ActionState, formData: FormData): Promise<
         p_assets_url: assetsUrl,
         p_username: username,
         p_password: password || null,
+        p_name: name,
       })
     : await supabase.rpc("create_site", {
         p_cms_id: cmsId,
@@ -56,6 +59,7 @@ export async function saveSite(_prev: ActionState, formData: FormData): Promise<
         p_assets_url: assetsUrl,
         p_username: username,
         p_password: password,
+        p_name: name,
       });
 
   if (error) {

@@ -5,6 +5,7 @@ CREATE TABLE public.sites (
     auth_url text NOT NULL,
     assets_url text NOT NULL,
     username text NOT NULL,
+    name text NOT NULL DEFAULT '',
     password_secret_id uuid,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
@@ -19,7 +20,7 @@ REVOKE ALL ON SEQUENCE public.sites_id_seq FROM anon, authenticated;
 
 -- Reads/deletes go through the table; inserts/updates only through the functions below,
 -- and password_secret_id is never readable by API clients.
-GRANT SELECT (id, cms_id, site_url, auth_url, assets_url, username, created_at, updated_at)
+GRANT SELECT (id, cms_id, site_url, auth_url, assets_url, username, name, created_at, updated_at)
   ON public.sites TO authenticated;
 GRANT DELETE ON public.sites TO authenticated;
 
@@ -58,7 +59,8 @@ CREATE OR REPLACE FUNCTION public.create_site(
   p_auth_url   text,
   p_assets_url text,
   p_username   text,
-  p_password   text
+  p_password   text,
+  p_name       text DEFAULT ''
 )
 RETURNS int
 LANGUAGE plpgsql
@@ -76,8 +78,8 @@ BEGIN
     RAISE EXCEPTION 'password is required';
   END IF;
 
-  INSERT INTO public.sites (cms_id, site_url, auth_url, assets_url, username)
-  VALUES (p_cms_id, p_site_url, p_auth_url, p_assets_url, p_username)
+  INSERT INTO public.sites (cms_id, site_url, auth_url, assets_url, username, name)
+  VALUES (p_cms_id, p_site_url, p_auth_url, p_assets_url, p_username, coalesce(p_name, ''))
   RETURNING id INTO v_id;
 
   v_secret := vault.create_secret(p_password, 'site_' || v_id || '_password', 'Password for site ' || v_id);
@@ -95,7 +97,8 @@ CREATE OR REPLACE FUNCTION public.update_site(
   p_auth_url   text,
   p_assets_url text,
   p_username   text,
-  p_password   text DEFAULT NULL
+  p_password   text DEFAULT NULL,
+  p_name       text DEFAULT ''
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -119,7 +122,8 @@ BEGIN
          site_url = p_site_url,
          auth_url = p_auth_url,
          assets_url = p_assets_url,
-         username = p_username
+         username = p_username,
+         name = coalesce(p_name, '')
    WHERE id = p_id;
 
   IF coalesce(p_password, '') <> '' THEN

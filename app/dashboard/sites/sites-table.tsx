@@ -27,6 +27,7 @@ import { deleteSite, saveSite } from "./actions";
 export type SiteRow = {
   id: number;
   cms_id: number;
+  name: string;
   site_url: string;
   auth_url: string;
   assets_url: string;
@@ -94,6 +95,7 @@ function SiteForm({
         </Select>
         {errors.cms_id && <p className="text-sm text-destructive">{errors.cms_id}</p>}
       </div>
+      <Field name="name" label="Property name" defaultValue={site?.name} error={errors.name} required />
       <Field name="site_url" label="Site URL" type="url" defaultValue={site?.site_url} error={errors.site_url} required />
       <Field name="auth_url" label="Auth URL" type="url" defaultValue={site?.auth_url} error={errors.auth_url} required />
       <Field name="assets_url" label="Assets URL" type="url" defaultValue={site?.assets_url} error={errors.assets_url} required />
@@ -172,6 +174,7 @@ export function SitesTable({ rows, cms }: { rows: SiteRow[]; cms: CmsOption[] })
         <TableHeader>
           <TableRow>
             <TableHead>CMS</TableHead>
+            <TableHead>Property</TableHead>
             <TableHead>Site URL</TableHead>
             <TableHead>Auth URL</TableHead>
             <TableHead>Assets URL</TableHead>
@@ -183,7 +186,7 @@ export function SitesTable({ rows, cms }: { rows: SiteRow[]; cms: CmsOption[] })
         <TableBody>
           {visible.length === 0 && (
             <TableRow>
-              <TableCell colSpan={7} className="text-center text-muted-foreground">
+              <TableCell colSpan={8} className="text-center text-muted-foreground">
                 No sites.
               </TableCell>
             </TableRow>
@@ -191,6 +194,7 @@ export function SitesTable({ rows, cms }: { rows: SiteRow[]; cms: CmsOption[] })
           {visible.map((row) => (
             <TableRow key={row.id}>
               <TableCell className="font-medium">{names.get(row.cms_id)}</TableCell>
+              <TableCell className="max-w-48 truncate">{row.name}</TableCell>
               <TableCell className="max-w-48 truncate">{row.site_url}</TableCell>
               <TableCell className="max-w-48 truncate">{row.auth_url}</TableCell>
               <TableCell className="max-w-48 truncate">{row.assets_url}</TableCell>

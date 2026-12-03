@@ -126,7 +126,7 @@ export async function generateImages(
           .eq("site_id", siteId)
           .order("volume", { ascending: false })
           .limit(30),
-        supabase.from("sites").select("site_url").eq("id", siteId).single(),
+        supabase.from("sites").select("site_url, name").eq("id", siteId).single(),
       ]);
     if (error) throw new Error(error.message);
     if (!images?.length) return { ok: true, count: 0 };
@@ -141,6 +141,7 @@ export async function generateImages(
       })),
       (kws ?? []).map((k) => k.keyword),
       site?.site_url ?? "",
+      site?.name ?? "",
     );
 
     let count = 0;
