@@ -136,6 +136,23 @@ Good, three images of the same living room:
 - If an image is not provided visually, base the text only on the provided context (existing text, URL and site) and stay general; do not invent details.
 - Before answering, review all descriptions for repetition, keyword stuffing, inaccuracies, invented details, references to other images and unnecessary wording.`;
 
+// OpenAI vision does not accept SVG, so rasterize it to PNG first.
+async function svgToPngDataUrl(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const { default: sharp } = await import("sharp");
+    const png = await sharp(Buffer.from(await res.arrayBuffer()), { density: 144 })
+      .resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" })
+      .png()
+      .toBuffer();
+    return `data:image/png;base64,${png.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
 function hostname(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -174,8 +191,12 @@ export async function generateImageTexts(
         type: img.type,
       }),
     });
-    if (ALLOWED_IMAGE_EXTENSIONS.includes(img.type.toLowerCase())) {
+    const type = (img.type ?? "").toLowerCase();
+    if (ALLOWED_IMAGE_EXTENSIONS.includes(type)) {
       content.push({ type: "image_url", image_url: { url: img.imageUrl } });
+    } else if (type === "svg") {
+      const dataUrl = await svgToPngDataUrl(img.imageUrl);
+      if (dataUrl) content.push({ type: "image_url", image_url: { url: dataUrl } });
     }
   }
 
