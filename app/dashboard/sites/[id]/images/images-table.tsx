@@ -70,8 +70,11 @@ export function ImagesTable({
   const [progress, setProgress] = useState("");
   const [saving, setSaving] = useState(0);
   const [confirmPush, setConfirmPush] = useState(false);
+  const [chooseScope, setChooseScope] = useState(false);
 
   const pending = rows.filter((r) => r.status === "generated" || r.status === "error");
+  const hasReady = rows.some((r) => r.status === "generated");
+  const unprocessed = rows.filter((r) => r.status === "fetched" || r.status === "error");
   const disabled = busy !== null || saving > 0 || !supported;
 
   const refetch = async () => {
@@ -84,9 +87,11 @@ export function ImagesTable({
     router.refresh();
   };
 
-  const generate = async () => {
+  const startGenerate = () => (hasReady ? setChooseScope(true) : generate(rows.map((r) => r.id)));
+
+  const generate = async (ids: number[]) => {
+    setChooseScope(false);
     setBusy("generate");
-    const ids = rows.map((r) => r.id);
     const out = await inBatches(
       ids,
       GENERATE_BATCH,
@@ -140,7 +145,7 @@ export function ImagesTable({
             <Button variant="outline" onClick={refetch} disabled={disabled}>
               <RefreshCw className={busy === "refetch" ? "animate-spin" : undefined} /> {rows.length ? "Refetch images" : "Fetch images"}
             </Button>
-            <Button variant="outline" onClick={generate} disabled={disabled || rows.length === 0}>
+            <Button variant="outline" onClick={startGenerate} disabled={disabled || rows.length === 0}>
               <Sparkles /> Generate with AI
             </Button>
           </div>
@@ -187,6 +192,25 @@ export function ImagesTable({
           ))}
         </TableBody>
       </Table>
+
+      <AlertDialog open={chooseScope} onOpenChange={setChooseScope}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Generate with AI</AlertDialogTitle>
+            <AlertDialogDescription>
+              Some images are already Ready to update. Generate text for only the fetched images, or for all images and
+              overwrite the existing text?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button variant="outline" disabled={unprocessed.length === 0} onClick={() => generate(unprocessed.map((r) => r.id))}>
+              Only fetched images ({unprocessed.length})
+            </Button>
+            <Button onClick={() => generate(rows.map((r) => r.id))}>All images ({rows.length})</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={confirmPush} onOpenChange={setConfirmPush}>
         <AlertDialogContent>
