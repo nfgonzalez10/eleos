@@ -23,7 +23,7 @@ async function connect(siteId: number) {
   const { supabase } = await requireUser();
   const { data: site, error } = await supabase
     .from("sites")
-    .select("id, site_url, auth_url, assets_url, username, cms(name)")
+    .select("id, site_url, username, cms(name)")
     .eq("id", siteId)
     .maybeSingle();
   if (error || !site) throw new Error("Site not found.");

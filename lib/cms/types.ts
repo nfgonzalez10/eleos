@@ -1,8 +1,6 @@
 export type CmsSite = {
   id: number;
   site_url: string;
-  auth_url: string;
-  assets_url: string;
   username: string;
 };
 
