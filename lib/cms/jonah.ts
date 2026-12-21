@@ -60,7 +60,7 @@ function listUrl(site: CmsSite, params: Record<string, string>) {
 }
 
 function editUrl(site: CmsSite, id: string, forPost: boolean) {
-  const url = new URL(`${site.site_url}/cms/index.php?p=publish&m=asset&a=list&l=324`);
+  const url = new URL(`${site.site_url}/cms/index.php?p=publish&m=asset&l=324`);
   url.searchParams.set("a", "edit");
   url.searchParams.set("id", id);
   if (!forPost) url.searchParams.delete("p");
