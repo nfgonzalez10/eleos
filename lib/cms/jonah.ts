@@ -199,7 +199,7 @@ async function updateAltText(
     cache: "no-store",
     headers: {
       cookie,
-      origin: new URL(site.assets_url).origin,
+      origin: new URL(site.site_url).origin,
       referer: url.toString(),
     },
     body,
