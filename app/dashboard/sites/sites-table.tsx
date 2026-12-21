@@ -16,11 +16,30 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { ActionState } from "@/lib/action-state";
 import { deleteSite, saveSite } from "./actions";
 
@@ -40,7 +59,11 @@ function Field({
   label,
   error,
   ...props
-}: { name: string; label: string; error?: string } & React.ComponentProps<"input">) {
+}: {
+  name: string;
+  label: string;
+  error?: string;
+} & React.ComponentProps<"input">) {
   return (
     <div className="space-y-2">
       <Label htmlFor={name}>{label}</Label>
@@ -59,7 +82,10 @@ function SiteForm({
   cms: CmsOption[];
   onDone: () => void;
 }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveSite, null);
+  const [state, action, pending] = useActionState<ActionState, FormData>(
+    saveSite,
+    null,
+  );
   const [cmsId, setCmsId] = useState<string>(site ? String(site.cms_id) : "");
   const errors = state?.fieldErrors ?? {};
 
@@ -82,7 +108,9 @@ function SiteForm({
         <Select value={cmsId} onValueChange={(v) => setCmsId(v ?? "")}>
           <SelectTrigger className="w-full">
             <SelectValue placeholder="Select a CMS">
-              {(v: string) => cms.find((c) => String(c.id) === v)?.name ?? "Select a CMS"}
+              {(v: string) =>
+                cms.find((c) => String(c.id) === v)?.name ?? "Select a CMS"
+              }
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -93,13 +121,33 @@ function SiteForm({
             ))}
           </SelectContent>
         </Select>
-        {errors.cms_id && <p className="text-sm text-destructive">{errors.cms_id}</p>}
+        {errors.cms_id && (
+          <p className="text-sm text-destructive">{errors.cms_id}</p>
+        )}
       </div>
-      <Field name="name" label="Property name" defaultValue={site?.name} error={errors.name} required />
-      <Field name="site_url" label="Site URL" type="url" defaultValue={site?.site_url} error={errors.site_url} required />
-      <Field name="auth_url" label="Auth URL" type="url" defaultValue={site?.auth_url} error={errors.auth_url} required />
-      <Field name="assets_url" label="Assets URL" type="url" defaultValue={site?.assets_url} error={errors.assets_url} required />
-      <Field name="username" label="Username" defaultValue={site?.username} error={errors.username} autoComplete="off" required />
+      <Field
+        name="name"
+        label="Property name"
+        defaultValue={site?.name}
+        error={errors.name}
+        required
+      />
+      <Field
+        name="site_url"
+        label="Site URL"
+        type="url"
+        defaultValue={site?.site_url}
+        error={errors.site_url}
+        required
+      />
+      <Field
+        name="username"
+        label="Username"
+        defaultValue={site?.username}
+        error={errors.username}
+        autoComplete="off"
+        required
+      />
       <Field
         name="password"
         label={site ? "Password (leave blank to keep current)" : "Password"}
@@ -117,7 +165,13 @@ function SiteForm({
   );
 }
 
-export function SitesTable({ rows, cms }: { rows: SiteRow[]; cms: CmsOption[] }) {
+export function SitesTable({
+  rows,
+  cms,
+}: {
+  rows: SiteRow[];
+  cms: CmsOption[];
+}) {
   const [editing, setEditing] = useState<SiteRow | null>(null);
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState<SiteRow | null>(null);
@@ -125,7 +179,8 @@ export function SitesTable({ rows, cms }: { rows: SiteRow[]; cms: CmsOption[] })
   const [, startTransition] = useTransition();
 
   const names = new Map(cms.map((c) => [c.id, c.name]));
-  const visible = filter === "all" ? rows : rows.filter((r) => String(r.cms_id) === filter);
+  const visible =
+    filter === "all" ? rows : rows.filter((r) => String(r.cms_id) === filter);
 
   const openForm = (row: SiteRow | null) => {
     setEditing(row);
@@ -151,7 +206,9 @@ export function SitesTable({ rows, cms }: { rows: SiteRow[]; cms: CmsOption[] })
           <Select value={filter} onValueChange={(v) => setFilter(v ?? "all")}>
             <SelectTrigger className="w-44">
               <SelectValue>
-                {(v: string) => (v === "all" ? "All CMS" : (names.get(Number(v)) ?? "All CMS"))}
+                {(v: string) =>
+                  v === "all" ? "All CMS" : (names.get(Number(v)) ?? "All CMS")
+                }
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -168,7 +225,11 @@ export function SitesTable({ rows, cms }: { rows: SiteRow[]; cms: CmsOption[] })
           </Button>
         </div>
       </div>
-      {cms.length === 0 && <p className="text-sm text-muted-foreground">Create a CMS first to add sites.</p>}
+      {cms.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          Create a CMS first to add sites.
+        </p>
+      )}
 
       <Table>
         <TableHeader>
@@ -176,8 +237,6 @@ export function SitesTable({ rows, cms }: { rows: SiteRow[]; cms: CmsOption[] })
             <TableHead>CMS</TableHead>
             <TableHead>Property</TableHead>
             <TableHead>Site URL</TableHead>
-            <TableHead>Auth URL</TableHead>
-            <TableHead>Assets URL</TableHead>
             <TableHead>Username</TableHead>
             <TableHead>Password</TableHead>
             <TableHead className="w-40 text-right">Actions</TableHead>
@@ -186,31 +245,58 @@ export function SitesTable({ rows, cms }: { rows: SiteRow[]; cms: CmsOption[] })
         <TableBody>
           {visible.length === 0 && (
             <TableRow>
-              <TableCell colSpan={8} className="text-center text-muted-foreground">
+              <TableCell
+                colSpan={8}
+                className="text-center text-muted-foreground"
+              >
                 No sites.
               </TableCell>
             </TableRow>
           )}
           {visible.map((row) => (
             <TableRow key={row.id}>
-              <TableCell className="font-medium">{names.get(row.cms_id)}</TableCell>
+              <TableCell className="font-medium">
+                {names.get(row.cms_id)}
+              </TableCell>
               <TableCell className="max-w-48 truncate">{row.name}</TableCell>
-              <TableCell className="max-w-48 truncate">{row.site_url}</TableCell>
-              <TableCell className="max-w-48 truncate">{row.auth_url}</TableCell>
-              <TableCell className="max-w-48 truncate">{row.assets_url}</TableCell>
+              <TableCell className="max-w-48 truncate">
+                {row.site_url}
+              </TableCell>
               <TableCell>{row.username}</TableCell>
               <TableCell>••••••</TableCell>
               <TableCell className="text-right">
-                <Button variant="ghost" size="icon" aria-label="Keywords" nativeButton={false} render={<Link href={`/dashboard/sites/${row.id}/keywords`} />}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Keywords"
+                  nativeButton={false}
+                  render={<Link href={`/dashboard/sites/${row.id}/keywords`} />}
+                >
                   <KeyRound />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label="Images" nativeButton={false} render={<Link href={`/dashboard/sites/${row.id}/images`} />}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Images"
+                  nativeButton={false}
+                  render={<Link href={`/dashboard/sites/${row.id}/images`} />}
+                >
                   <ImageIcon />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label="Edit" onClick={() => openForm(row)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Edit"
+                  onClick={() => openForm(row)}
+                >
                   <Pencil />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label="Delete" onClick={() => setDeleting(row)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Delete"
+                  onClick={() => setDeleting(row)}
+                >
                   <Trash2 />
                 </Button>
               </TableCell>
@@ -224,11 +310,21 @@ export function SitesTable({ rows, cms }: { rows: SiteRow[]; cms: CmsOption[] })
           <DialogHeader>
             <DialogTitle>{editing ? "Edit site" : "New site"}</DialogTitle>
           </DialogHeader>
-          {open && <SiteForm key={editing?.id ?? "new"} site={editing} cms={cms} onDone={() => setOpen(false)} />}
+          {open && (
+            <SiteForm
+              key={editing?.id ?? "new"}
+              site={editing}
+              cms={cms}
+              onDone={() => setOpen(false)}
+            />
+          )}
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
+      <AlertDialog
+        open={!!deleting}
+        onOpenChange={(o) => !o && setDeleting(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete site?</AlertDialogTitle>
@@ -238,7 +334,9 @@ export function SitesTable({ rows, cms }: { rows: SiteRow[]; cms: CmsOption[] })
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete}>Delete</AlertDialogAction>
+            <AlertDialogAction onClick={confirmDelete}>
+              Delete
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

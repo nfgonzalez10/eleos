@@ -26,13 +26,15 @@ async function auth(site: CmsSite, password: string): Promise<CmsSession> {
   if (!site.username || !password) throw new Error("Missing site credentials.");
   const jar = new Map<string, string>();
 
-  const first = await fetch(site.auth_url, {
+  const authUrl = `${site.site_url}/cms/index.php?m=users&a=login`;
+
+  const first = await fetch(authUrl, {
     redirect: "manual",
     cache: "no-store",
   });
   collectCookies(first, jar);
 
-  const res = await fetch(site.auth_url, {
+  const res = await fetch(authUrl, {
     method: "POST",
     redirect: "manual",
     cache: "no-store",
@@ -51,13 +53,14 @@ async function auth(site: CmsSite, password: string): Promise<CmsSession> {
 }
 
 function listUrl(site: CmsSite, params: Record<string, string>) {
-  const url = new URL(site.assets_url);
+  const assetUrl = `${site.assets_url}/cms/index.php?p=publish&m=asset&a=list&l=324`;
+  const url = new URL(assetUrl);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   return url.toString();
 }
 
 function editUrl(site: CmsSite, id: string, forPost: boolean) {
-  const url = new URL(site.assets_url);
+  const url = new URL(`${site.assets_url}/cms/index.php?p=publish&m=asset&a=list&l=324`);
   url.searchParams.set("a", "edit");
   url.searchParams.set("id", id);
   if (!forPost) url.searchParams.delete("p");
