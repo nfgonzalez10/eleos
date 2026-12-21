@@ -48,8 +48,6 @@ export type SiteRow = {
   cms_id: number;
   name: string;
   site_url: string;
-  auth_url: string;
-  assets_url: string;
   username: string;
 };
 export type CmsOption = { id: number; name: string };
