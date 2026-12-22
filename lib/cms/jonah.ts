@@ -60,9 +60,11 @@ function listUrl(site: CmsSite, params: Record<string, string>) {
 }
 
 function editUrl(site: CmsSite, id: string, forPost: boolean) {
-  const url = new URL(`${site.site_url}/cms/index.php?p=publish&m=asset&l=324`);
+  const url = new URL(`${site.site_url}/cms/index.php`);
+  url.searchParams.set("m", "asset");
   url.searchParams.set("a", "edit");
   url.searchParams.set("id", id);
+  url.searchParams.set("l", "324");
   if (!forPost) url.searchParams.delete("p");
   return url;
 }
@@ -119,18 +121,28 @@ async function listAssets(cookie: string, site: CmsSite) {
   return [...seen.values()];
 }
 
-// Edit form fields as [name, value] pairs, in document order.
+// Edit form fields as [name, value] pairs, in document order. Covers <input> and <textarea>
+// (alt/title are textareas). Browsers drop the newline right after <textarea>, so we do too.
 function parseForm(html: string) {
-  const form = html.match(/<form id="form"[\s\S]*?<\/form>/)?.[0];
+  const form = html.match(/<form\b[^>]*\bid="form"[\s\S]*?<\/form>/)?.[0];
   if (!form) throw new Error("Edit form not found (session expired?).");
   const fields: [string, string][] = [];
-  for (const tag of form.match(/<input\b[^>]*>/g) ?? []) {
-    const name = tag.match(/\bname="([^"]*)"/)?.[1];
-    const type = tag.match(/\btype="([^"]*)"/)?.[1] ?? "text";
+  for (const el of form.match(
+    /<input\b[^>]*>|<textarea\b[\s\S]*?<\/textarea>/g,
+  ) ?? []) {
+    const isTextarea = el.startsWith("<textarea");
+    const open = isTextarea ? el.match(/^<textarea\b[^>]*>/)![0] : el;
+    const name = open.match(/\bname="([^"]*)"/)?.[1];
+    const type = isTextarea
+      ? "textarea"
+      : (open.match(/\btype="([^"]*)"/)?.[1] ?? "text");
     if (!name || ["file", "button"].includes(type)) continue;
-    if (["checkbox", "radio"].includes(type) && !/\bchecked\b/.test(tag))
+    if (["checkbox", "radio"].includes(type) && !/\bchecked\b/.test(open))
       continue;
-    fields.push([name, decode(tag.match(/\bvalue="([^"]*)"/)?.[1] ?? "")]);
+    const raw = isTextarea
+      ? el.slice(open.length, -"</textarea>".length).replace(/^\r?\n/, "")
+      : (open.match(/\bvalue="([^"]*)"/)?.[1] ?? "");
+    fields.push([name, decode(raw)]);
   }
   return fields;
 }
@@ -159,6 +171,7 @@ async function getImages(
         return {
           id: a.id,
           imageUrl: a.imageUrl,
+          displayName: form.display_name ?? "",
           altText: form.alt ?? "",
           titleText: form.title ?? "",
           type: form.location.split(".").pop() ?? null,

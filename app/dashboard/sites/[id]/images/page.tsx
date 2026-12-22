@@ -25,7 +25,7 @@ async function ImagesContent({ params }: { params: Promise<{ id: string }> }) {
 
   const { data: rows, error } = await supabase
     .from("images")
-    .select("id, image_url, alt_text, title_text, status, error")
+    .select("id, image_url, alt_text, title_text, status, error, current_alt, current_title")
     .eq("site_id", siteId)
     .order("id");
   if (error) throw new Error(error.message);

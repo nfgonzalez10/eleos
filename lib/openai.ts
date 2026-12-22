@@ -143,8 +143,15 @@ async function imageToDataUrl(url: string): Promise<string | null> {
     const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) return null;
     const { default: sharp } = await import("sharp");
-    const png = await sharp(Buffer.from(await res.arrayBuffer()), { density: 144 })
-      .resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true })
+    const png = await sharp(Buffer.from(await res.arrayBuffer()), {
+      density: 144,
+    })
+      .resize({
+        width: 1024,
+        height: 1024,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
       .flatten({ background: "#ffffff" })
       .png()
       .toBuffer();
@@ -181,27 +188,31 @@ export async function generateImageTexts(
         `Target keywords: ${keywords.length ? keywords.join(", ") : "(none)"}`,
     },
   ];
-  const dataUrls = await Promise.all(
-    images.map((img) =>
-      ALLOWED_IMAGE_EXTENSIONS.includes((img.type ?? "").toLowerCase())
-        ? imageToDataUrl(img.imageUrl)
-        : Promise.resolve(null),
-    ),
+
+  await Promise.all(
+    images.map(async (img) => {
+      const dataUrl = ALLOWED_IMAGE_EXTENSIONS.includes(
+        (img.type ?? "").toLowerCase(),
+      )
+        ? await imageToDataUrl(img.imageUrl)
+        : null;
+
+      content.push({
+        type: "text",
+        text: JSON.stringify({
+          id: img.id,
+          imageUrl: img.imageUrl,
+          altText: img.altText,
+          titleText: img.titleText,
+          type: img.type,
+        }),
+      });
+
+      if (dataUrl) {
+        content.push({ type: "image_url", image_url: { url: dataUrl } });
+      }
+    }),
   );
-  images.forEach((img, i) => {
-    content.push({
-      type: "text",
-      text: JSON.stringify({
-        id: img.id,
-        imageUrl: img.imageUrl,
-        altText: img.altText,
-        titleText: img.titleText,
-        type: img.type,
-      }),
-    });
-    const dataUrl = dataUrls[i];
-    if (dataUrl) content.push({ type: "image_url", image_url: { url: dataUrl } });
-  });
 
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",

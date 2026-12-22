@@ -48,9 +48,11 @@ export async function refetchImages(siteId: number): Promise<ImagesResult> {
     const { supabase, adapter, site, session } = await connect(siteId);
     const fetched = await adapter.getImages(session, site);
 
+    console.log(fetched.filter((f) => f.id === "211"));
+
     const { data: existing, error: exErr } = await supabase
       .from("images")
-      .select("cms_asset_id, status, alt_text, title_text, type")
+      .select("id, cms_asset_id, status, alt_text, title_text, type, error")
       .eq("site_id", siteId);
     if (exErr) throw new Error(exErr.message);
     const byAsset = new Map((existing ?? []).map((r) => [r.cms_asset_id, r]));
@@ -58,8 +60,9 @@ export async function refetchImages(siteId: number): Promise<ImagesResult> {
     // Rows with unsent generated/edited text keep it; everything else mirrors the CMS.
     const rows = fetched.map((img) => {
       const prev = byAsset.get(img.id);
-      const keep =
-        prev && (prev.status === "generated" || prev.status === "error");
+      const keep = prev && prev.status === "generated";
+      // No `id` here: it's an identity column, and mixing undefined/defined ids in one
+      // bulk upsert sends explicit NULLs. Conflicts on (site_id, cms_asset_id) resolve existing rows.
       return {
         site_id: siteId,
         cms_asset_id: img.id,
@@ -68,6 +71,7 @@ export async function refetchImages(siteId: number): Promise<ImagesResult> {
         current_title: img.titleText,
         alt_text: keep ? prev.alt_text : img.altText,
         title_text: keep ? prev.title_text : img.titleText,
+        error: null,
         status: keep
           ? prev.status
           : prev
@@ -78,6 +82,7 @@ export async function refetchImages(siteId: number): Promise<ImagesResult> {
         type: img.type,
       };
     });
+
     for (let i = 0; i < rows.length; i += 500) {
       const { error } = await supabase
         .from("images")
@@ -126,7 +131,11 @@ export async function generateImages(
           .eq("site_id", siteId)
           .order("volume", { ascending: false })
           .limit(30),
-        supabase.from("sites").select("site_url, name").eq("id", siteId).single(),
+        supabase
+          .from("sites")
+          .select("site_url, name")
+          .eq("id", siteId)
+          .single(),
       ]);
     if (error) throw new Error(error.message);
     if (!images?.length) return { ok: true, count: 0 };

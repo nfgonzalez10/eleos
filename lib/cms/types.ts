@@ -7,6 +7,7 @@ export type CmsSite = {
 export type CmsImage = {
   id: string;
   imageUrl: string;
+  displayName: string;
   altText: string;
   titleText: string;
   type: string | null;
